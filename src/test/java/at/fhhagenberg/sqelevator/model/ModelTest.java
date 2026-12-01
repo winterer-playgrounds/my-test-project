@@ -2,10 +2,16 @@ package at.fhhagenberg.sqelevator.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -13,6 +19,7 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
@@ -118,40 +125,57 @@ class ModelTest {
     @Test
     void modelNotifiesListenersWithOldAndNewState() {
         ElevatorModel model = new ElevatorModel();
-        List<BuildingState[]> events = new ArrayList<>();
-        model.addListener((o, n) -> events.add(new BuildingState[] { o, n }));
+        ElevatorModel.StateListener listener = mock(ElevatorModel.StateListener.class);
+        model.addListener(listener);
 
         BuildingState s1 = state(1, 0);
         BuildingState s2 = state(2, 1);
         model.update(s1);
         model.update(s2);
 
-        assertEquals(2, events.size());
-        assertNull(events.get(0)[0]);
-        assertSame(s1, events.get(0)[1]);
-        assertSame(s1, events.get(1)[0]);
-        assertSame(s2, events.get(1)[1]);
+        InOrder inOrder = inOrder(listener);
+        inOrder.verify(listener).stateChanged(null, s1);
+        inOrder.verify(listener).stateChanged(s1, s2);
+        verifyNoMoreInteractions(listener);
         assertSame(s2, model.currentState().orElseThrow());
+    }
+
+    @Test
+    void modelNotifiesAllListeners() {
+        ElevatorModel model = new ElevatorModel();
+        ElevatorModel.StateListener l1 = mock(ElevatorModel.StateListener.class);
+        ElevatorModel.StateListener l2 = mock(ElevatorModel.StateListener.class);
+        model.addListener(l1);
+        model.addListener(l2);
+
+        BuildingState s = state(1, 0);
+        model.update(s);
+
+        verify(l1).stateChanged(null, s);
+        verify(l2).stateChanged(null, s);
     }
 
     @Test
     void modelDoesNotNotifyForEqualState() {
         ElevatorModel model = new ElevatorModel();
-        int[] count = { 0 };
-        model.addListener((o, n) -> count[0]++);
+        ElevatorModel.StateListener listener = mock(ElevatorModel.StateListener.class);
+        model.addListener(listener);
+
         model.update(state(1, 0));
         model.update(state(1, 0));
-        assertEquals(1, count[0]);
+
+        verify(listener, times(1)).stateChanged(any(), any());
     }
 
     @Test
     void removedListenerIsNotNotified() {
         ElevatorModel model = new ElevatorModel();
-        int[] count = { 0 };
-        ElevatorModel.StateListener l = (o, n) -> count[0]++;
-        model.addListener(l);
-        model.removeListener(l);
+        ElevatorModel.StateListener listener = mock(ElevatorModel.StateListener.class);
+        model.addListener(listener);
+        model.removeListener(listener);
+
         model.update(state(1, 0));
-        assertEquals(0, count[0]);
+
+        verifyNoInteractions(listener);
     }
 }

@@ -11,6 +11,8 @@
         <maven.compiler.source>25</maven.compiler.source>
         <maven.compiler.target>25</maven.compiler.target>
         <sonar.organization>fh-hagenberg-esd-ws2026-27-test</sonar.organization>
+        <!-- Empty default so @{argLine} resolves when no other plugin (e.g. JaCoCo) sets it -->
+        <argLine></argLine>
     </properties>
 
     <dependencyManagement>
@@ -19,6 +21,14 @@
                 <groupId>org.junit</groupId>
                 <artifactId>junit-bom</artifactId>
                 <version>5.10.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>org.mockito</groupId>
+                <artifactId>mockito-bom</artifactId>
+                <version>5.25.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -44,6 +54,18 @@
             <scope>test</scope>
         </dependency>
 
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Uncomment to use Eclipse Paho Mqttv5 Client -->
         <!-- <dependency>
             <groupId>org.eclipse.paho</groupId>
@@ -64,9 +86,26 @@
                 <version>3.11.0</version>
             </plugin>
 
+            <!-- Exposes ${org.mockito:mockito-core:jar} (path of the Mockito jar) as a property -->
+            <plugin>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.8.1</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>properties</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
             <plugin>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.2.1</version>
+                <configuration>
+                    <!-- Load Mockito as Java agent; dynamic agent self-attach is deprecated since JDK 21 -->
+                    <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
+                </configuration>
             </plugin>
         </plugins>
     </build>
