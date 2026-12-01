@@ -11,6 +11,8 @@
         <maven.compiler.source>25</maven.compiler.source>
         <maven.compiler.target>25</maven.compiler.target>
         <sonar.organization>fh-hagenberg-esd-ws2026-27-test</sonar.organization>
+        <!-- Keep in sync with the JaCoCo excludes below; otherwise Sonar counts the file as uncovered -->
+        <sonar.coverage.exclusions>**/ElevatorExample.java</sonar.coverage.exclusions>
         <!-- Empty default so @{argLine} resolves when no other plugin (e.g. JaCoCo) sets it -->
         <argLine></argLine>
     </properties>
@@ -114,6 +116,12 @@
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>0.8.14</version>
+                <configuration>
+                    <excludes>
+                        <!-- Demo entry point, not production logic -->
+                        <exclude>at/fhhagenberg/sqelevator/ElevatorExample*.class</exclude>
+                    </excludes>
+                </configuration>
                 <executions>
                     <execution>
                         <id>prepare-agent</id>
